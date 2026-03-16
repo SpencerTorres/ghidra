@@ -213,7 +213,8 @@ public class BSimServerDialog extends DialogComponentProvider {
 
 	private boolean canChangePassword() {
 		BSimServerInfo serverInfo = serverTable.getSelectedRowObject();
-		return serverInfo != null && serverInfo.getDBType() != DBType.file;
+		return serverInfo != null && serverInfo.getDBType() != DBType.file &&
+			serverInfo.getDBType() != DBType.clickhouse;
 	}
 
 	private void deleteBsimServer() {

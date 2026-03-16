@@ -38,6 +38,11 @@ public class BSimServerInfo implements Comparable<BSimServerInfo> {
 	public static final int DEFAULT_ELASTIC_PORT = 9200;
 
 	/**
+	 * Default port used for {@link DBType#clickhouse} server (HTTP interface)
+	 */
+	public static final int DEFAULT_CLICKHOUSE_PORT = 8123;
+
+	/**
 	 * File extension imposed for {@link DBType#file} server.
 	 * This is a rigid H2 database convention.
 	 */
@@ -47,7 +52,7 @@ public class BSimServerInfo implements Comparable<BSimServerInfo> {
 	 * Enumerated Database Types
 	 */
 	public enum DBType {
-		postgres, elastic, file;
+		postgres, elastic, file, clickhouse;
 	}
 
 	private final DBType dbType;
@@ -75,7 +80,8 @@ public class BSimServerInfo implements Comparable<BSimServerInfo> {
 		Objects.requireNonNull(dbType, "DBType must be specified");
 		this.dbType = dbType;
 
-		if ((dbType == DBType.postgres || dbType == DBType.elastic) && StringUtils.isEmpty(host)) {
+		if ((dbType == DBType.postgres || dbType == DBType.elastic ||
+			dbType == DBType.clickhouse) && StringUtils.isEmpty(host)) {
 			throw new IllegalArgumentException("host required");
 		}
 
@@ -103,6 +109,9 @@ public class BSimServerInfo implements Comparable<BSimServerInfo> {
 			}
 			if (dbType == DBType.elastic && port <= 0) {
 				port = DEFAULT_ELASTIC_PORT;
+			}
+			if (dbType == DBType.clickhouse && port <= 0) {
+				port = DEFAULT_CLICKHOUSE_PORT;
 			}
 		}
 
@@ -174,6 +183,13 @@ public class BSimServerInfo implements Comparable<BSimServerInfo> {
 			int p = url.getPort();
 			port = p <= 0 ? DEFAULT_ELASTIC_PORT : p;
 		}
+		else if (protocol.equals("clickhouse")) {
+			t = DBType.clickhouse;
+			host = checkURLField(url.getHost(), "host");
+			userinfo = getURLUserInfo(url);
+			int p = url.getPort();
+			port = p <= 0 ? DEFAULT_CLICKHOUSE_PORT : p;
+		}
 		else if (protocol.startsWith("file")) {
 			t = DBType.file;
 			host = null;
@@ -188,7 +204,8 @@ public class BSimServerInfo implements Comparable<BSimServerInfo> {
 		}
 		dbType = t;
 
-		if (dbType == DBType.postgres || dbType == DBType.elastic) {
+		if (dbType == DBType.postgres || dbType == DBType.elastic ||
+			dbType == DBType.clickhouse) {
 			if (!path.startsWith("/")) {
 				throw new IllegalArgumentException("Missing dbName in URL: " + url);
 			}
@@ -306,6 +323,10 @@ public class BSimServerInfo implements Comparable<BSimServerInfo> {
 
 			case elastic:
 				return "https://" + formatURLUserInfo() + host + getPortString() + "/" +
+					urlEncode(dbName);
+
+			case clickhouse:
+				return "clickhouse://" + formatURLUserInfo() + host + getPortString() + "/" +
 					urlEncode(dbName);
 
 			case file: // h2:

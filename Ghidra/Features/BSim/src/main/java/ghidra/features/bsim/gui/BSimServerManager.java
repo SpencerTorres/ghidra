@@ -24,6 +24,8 @@ import ghidra.features.bsim.gui.search.dialog.BSimServerManagerListener;
 import ghidra.features.bsim.query.*;
 import ghidra.features.bsim.query.BSimPostgresDBConnectionManager.BSimPostgresDataSource;
 import ghidra.features.bsim.query.BSimServerInfo.DBType;
+import ghidra.features.bsim.query.clickhouse.BSimClickHouseDBConnectionManager;
+import ghidra.features.bsim.query.clickhouse.BSimClickHouseDBConnectionManager.BSimClickHouseDataSource;
 import ghidra.features.bsim.query.file.BSimH2FileDBConnectionManager;
 import ghidra.features.bsim.query.file.BSimH2FileDBConnectionManager.BSimH2FileDataSource;
 import ghidra.framework.Application;
@@ -162,6 +164,17 @@ public class BSimServerManager {
 				ds.dispose();
 			}
 		}
+		else if (dbType == DBType.clickhouse) {
+			BSimClickHouseDataSource ds =
+				BSimClickHouseDBConnectionManager.getDataSourceIfExists(info);
+			if (ds != null) {
+				int active = ds.getActiveConnections();
+				if (active != 0 && !force) {
+					return false;
+				}
+				ds.dispose();
+			}
+		}
 		return true;
 	}
 
@@ -209,6 +222,8 @@ public class BSimServerManager {
 		switch (serverInfo.getDBType()) {
 			case postgres:
 				return BSimPostgresDBConnectionManager.getDataSourceIfExists(serverInfo);
+			case clickhouse:
+				return BSimClickHouseDBConnectionManager.getDataSourceIfExists(serverInfo);
 			case file:
 				return BSimH2FileDBConnectionManager.getDataSourceIfExists(serverInfo);
 			default:
@@ -226,6 +241,8 @@ public class BSimServerManager {
 		switch (serverInfo.getDBType()) {
 			case postgres:
 				return BSimPostgresDBConnectionManager.getDataSource(serverInfo);
+			case clickhouse:
+				return BSimClickHouseDBConnectionManager.getDataSource(serverInfo);
 			case file:
 				return BSimH2FileDBConnectionManager.getDataSource(serverInfo);
 			default:

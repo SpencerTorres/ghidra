@@ -51,6 +51,7 @@ public class CreateBsimServerInfoDialog extends DialogComponentProvider {
 
 	private static final String POSTGRES = "Postgres";
 	private static final String ELASTIC = "Elastic";
+	private static final String CLICKHOUSE = "ClickHouse";
 	private static final String FILE_H2 = "File";
 
 	private static final AbstractFormatterFactory FORMATTER_FACTORY =
@@ -63,12 +64,14 @@ public class CreateBsimServerInfoDialog extends DialogComponentProvider {
 
 	private GRadioButton postgresButton;
 	private GRadioButton elasticButton;
+	private GRadioButton clickhouseButton;
 	private GRadioButton fileButton;
 
 	private JPanel cardPanel;
 
 	private DbPanel postgresPanel;
 	private DbPanel elasticPanel;
+	private DbPanel clickhousePanel;
 	private FilePanel filePanel;
 
 	private ServerPanel activePanel;
@@ -129,12 +132,15 @@ public class CreateBsimServerInfoDialog extends DialogComponentProvider {
 		postgresPanel.getAccessibleContext().setAccessibleName("Postgress");
 		elasticPanel = new DbPanel(DBType.elastic);
 		elasticPanel.getAccessibleContext().setAccessibleName("Elastic");
+		clickhousePanel = new DbPanel(DBType.clickhouse);
+		clickhousePanel.getAccessibleContext().setAccessibleName("ClickHouse");
 		filePanel = new FilePanel();
 		filePanel.getAccessibleContext().setAccessibleName("File");
 
 		cardPanel = new JPanel(new CardLayout());
 		cardPanel.add(postgresPanel, POSTGRES);
 		cardPanel.add(elasticPanel, ELASTIC);
+		cardPanel.add(clickhousePanel, CLICKHOUSE);
 		cardPanel.add(filePanel, FILE_H2);
 		activePanel = postgresPanel;
 		cardPanel.getAccessibleContext().setAccessibleName("Cards");
@@ -150,6 +156,8 @@ public class CreateBsimServerInfoDialog extends DialogComponentProvider {
 		postgresButton.getAccessibleContext().setAccessibleName("Postgress");
 		elasticButton = new GRadioButton(ELASTIC);
 		elasticButton.getAccessibleContext().setAccessibleName("Elastic");
+		clickhouseButton = new GRadioButton(CLICKHOUSE);
+		clickhouseButton.getAccessibleContext().setAccessibleName("ClickHouse");
 		fileButton = new GRadioButton(FILE_H2);
 		fileButton.getAccessibleContext().setAccessibleName("File");
 
@@ -158,14 +166,17 @@ public class CreateBsimServerInfoDialog extends DialogComponentProvider {
 		ActionListener actionListener = e -> radioChanged();
 		postgresButton.addActionListener(actionListener);
 		elasticButton.addActionListener(actionListener);
+		clickhouseButton.addActionListener(actionListener);
 		fileButton.addActionListener(actionListener);
 
 		group.add(postgresButton);
 		group.add(elasticButton);
+		group.add(clickhouseButton);
 		group.add(fileButton);
 
 		innerPanel.add(postgresButton);
 		innerPanel.add(elasticButton);
+		innerPanel.add(clickhouseButton);
 		innerPanel.add(fileButton);
 		innerPanel.getAccessibleContext().setAccessibleName("Buttons");
 		panel.add(innerPanel);
@@ -184,6 +195,10 @@ public class CreateBsimServerInfoDialog extends DialogComponentProvider {
 		else if (elasticButton.isSelected()) {
 			cardLayout.show(cardPanel, ELASTIC);
 			activePanel = elasticPanel;
+		}
+		else if (clickhouseButton.isSelected()) {
+			cardLayout.show(cardPanel, CLICKHOUSE);
+			activePanel = clickhousePanel;
 		}
 		else if (fileButton.isSelected()) {
 			cardLayout.show(cardPanel, FILE_H2);
@@ -236,6 +251,9 @@ public class CreateBsimServerInfoDialog extends DialogComponentProvider {
 			}
 			else if (type == BSimServerInfo.DBType.elastic) {
 				defaultPort = BSimServerInfo.DEFAULT_ELASTIC_PORT;
+			}
+			else if (type == BSimServerInfo.DBType.clickhouse) {
+				defaultPort = BSimServerInfo.DEFAULT_CLICKHOUSE_PORT;
 			}
 			portField = new NotifyingTextField(Integer.toString(defaultPort));
 

@@ -18,6 +18,7 @@ package ghidra.features.bsim.query;
 import java.net.MalformedURLException;
 import java.net.URL;
 
+import ghidra.features.bsim.query.clickhouse.ClickHouseFunctionDatabase;
 import ghidra.features.bsim.query.client.PostgresFunctionDatabase;
 import ghidra.features.bsim.query.elastic.ElasticDatabase;
 import ghidra.features.bsim.query.file.H2FileFunctionDatabase;
@@ -50,7 +51,8 @@ public class BSimClientFactory {
 	public static void checkBSimServerURL(URL url) throws MalformedURLException {
 		String protocol = url.getProtocol();
 		if (!protocol.equals("postgresql") && !protocol.equals("https") &&
-			!protocol.equals("elastic") && !protocol.equals("file")) {
+			!protocol.equals("elastic") && !protocol.equals("clickhouse") &&
+			!protocol.equals("file")) {
 			throw new MalformedURLException("Protocol not permissable for BSim URL");
 		}
 		String path = url.getPath();
@@ -80,7 +82,8 @@ public class BSimClientFactory {
 		URL url = new URL(urlString);	// URL used only for parsing purposes
 		String protocol = url.getProtocol();
 		if ("postgresql".equals(protocol) || "https".equals(protocol) ||
-			"elastic".equals(protocol) || "file".equals(protocol)) {
+			"elastic".equals(protocol) || "clickhouse".equals(protocol) ||
+			"file".equals(protocol)) {
 			checkBSimServerURL(url);
 			return url; // URL already corresponds to BSim server protocol
 		}
@@ -157,6 +160,9 @@ public class BSimClientFactory {
 		}
 		if ("file".equals(protocol)) {
 			return new H2FileFunctionDatabase(bsimURL);
+		}
+		if ("clickhouse".equals(protocol)) {
+			return new ClickHouseFunctionDatabase(bsimURL, async);
 		}
 		throw new MalformedURLException("Unsupported protocol: " + protocol);
 	}

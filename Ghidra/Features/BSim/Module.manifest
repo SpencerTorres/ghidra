@@ -5,3 +5,4 @@ MODULE FILE LICENSE: lib/commons-dbcp2-2.9.0.jar Apache License 2.0
 MODULE FILE LICENSE: lib/commons-pool2-2.11.1.jar Apache License 2.0
 MODULE FILE LICENSE: lib/commons-logging-1.2.jar Apache License 2.0
 MODULE FILE LICENSE: lib/h2-2.2.220.jar H2 Mozilla License 2.0
+MODULE FILE LICENSE: lib/clickhouse-jdbc-0.9.7-all.jar Apache License 2.0
