@@ -207,6 +207,12 @@ public class BSimClickHouseDBConnectionManager {
 			// Validate connections
 			bds.setValidationQuery("SELECT 1");
 			bds.setTestOnBorrow(true);
+
+			// Enable automatic FINAL for ReplacingMergeTree SELECTs.
+			// This ensures all reads return deduplicated results without
+			// modifying any SQL query strings. Requires ClickHouse 23.2+.
+			bds.setConnectionInitSqls(
+				java.util.Collections.singletonList("SET final = 1"));
 		}
 
 		@Override

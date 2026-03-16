@@ -92,7 +92,8 @@ public class ClickHouseVectorTable extends SQLComplexTable {
 				") ENGINE = ReplacingMergeTree(version) ORDER BY id");
 		st.executeUpdate(
 			"ALTER TABLE " + TABLE_NAME +
-				" ADD INDEX IF NOT EXISTS idx_bins bin_tokens TYPE full_text GRANULARITY 1");
+				" ADD INDEX IF NOT EXISTS idx_bins bin_tokens " +
+				"TYPE text(tokenizer = splitByNonAlpha) GRANULARITY 1");
 	}
 
 	@Override
@@ -117,7 +118,7 @@ public class ClickHouseVectorTable extends SQLComplexTable {
 		// Check if vector already exists
 		PreparedStatement ps = selectCountVersionByIdStmt.prepareIfNeeded(
 			() -> db.prepareStatement(
-				"SELECT count, version FROM " + TABLE_NAME + " FINAL WHERE id = ?"));
+				"SELECT count, version FROM " + TABLE_NAME + " WHERE id = ?"));
 		ps.setLong(1, vecHash);
 		try (ResultSet rs = ps.executeQuery()) {
 			if (rs.next()) {
@@ -266,7 +267,7 @@ public class ClickHouseVectorTable extends SQLComplexTable {
 				"        toUInt32(" + numEntries + ")))" +
 				") AS sig, " +
 				"v.vec_b64 " +
-				"FROM " + TABLE_NAME + " FINAL AS v " +
+				"FROM " + TABLE_NAME + " AS v " +
 				"WHERE " + whereClause + " " +
 				"HAVING sim > " + simThresh + " AND sig > " + sigThresh + " " +
 				"ORDER BY sim DESC " +
@@ -308,7 +309,7 @@ public class ClickHouseVectorTable extends SQLComplexTable {
 	public VectorResult queryVectorById(long id) throws SQLException {
 		PreparedStatement ps = selectByIdStmt.prepareIfNeeded(
 			() -> db.prepareStatement(
-				"SELECT id, count, vec_b64 FROM " + TABLE_NAME + " FINAL WHERE id = ?"));
+				"SELECT id, count, vec_b64 FROM " + TABLE_NAME + " WHERE id = ?"));
 		ps.setLong(1, id);
 		try (ResultSet rs = ps.executeQuery()) {
 			if (!rs.next()) {
@@ -349,7 +350,7 @@ public class ClickHouseVectorTable extends SQLComplexTable {
 		long currentVersion;
 		PreparedStatement ps = selectCountVersionByIdStmt.prepareIfNeeded(
 			() -> db.prepareStatement(
-				"SELECT count, version FROM " + TABLE_NAME + " FINAL WHERE id = ?"));
+				"SELECT count, version FROM " + TABLE_NAME + " WHERE id = ?"));
 		ps.setLong(1, id);
 		try (ResultSet rs = ps.executeQuery()) {
 			if (!rs.next()) {
@@ -374,7 +375,7 @@ public class ClickHouseVectorTable extends SQLComplexTable {
 					" SELECT id, " + (currentCount - countDiff) + " AS count, " +
 					"hashes, tfs, coeffs, length, vec_b64, bin_tokens, " +
 					(currentVersion + 1) + " AS version " +
-					"FROM " + TABLE_NAME + " FINAL WHERE id = " + id);
+					"FROM " + TABLE_NAME + " WHERE id = " + id);
 		}
 		return 0;
 	}

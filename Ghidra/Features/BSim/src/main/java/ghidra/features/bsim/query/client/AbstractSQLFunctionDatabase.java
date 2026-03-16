@@ -76,19 +76,19 @@ public abstract class AbstractSQLFunctionDatabase<VF extends LSHVectorFactory>
 	private DatabaseInformation info;
 
 	// Define all the db tables.
-	private ExeTable exeTable;
-	private ExeToCategoryTable exeCategoryTable;
-	private DescriptionTable descTable;
-	private CallgraphTable callgraphTable;
+	protected ExeTable exeTable;
+	protected ExeToCategoryTable exeCategoryTable;
+	protected DescriptionTable descTable;
+	protected CallgraphTable callgraphTable;
 
-	private SQLStringTable archtable;
-	private SQLStringTable compilertable;
-	private SQLStringTable repositorytable;
-	private SQLStringTable pathtable;
-	private SQLStringTable catstringtable;
+	protected SQLStringTable archtable;
+	protected SQLStringTable compilertable;
+	protected SQLStringTable repositorytable;
+	protected SQLStringTable pathtable;
+	protected SQLStringTable catstringtable;
 
-	private IdfLookupTable idfLookupTable;
-	private WeightTable weightTable;
+	protected IdfLookupTable idfLookupTable;
+	protected WeightTable weightTable;
 
 	protected final VF vectorFactory;	// Factory used to generate LSHVector objects
 
@@ -96,11 +96,11 @@ public abstract class AbstractSQLFunctionDatabase<VF extends LSHVectorFactory>
 	private Status status;
 	private boolean isinit;
 
-	private KeyValueTable keyValueTable; // used for storing DatabaseInformation
+	protected KeyValueTable keyValueTable; // used for storing DatabaseInformation
 
 	private OptionalTable[] optionaltables = null;
 
-	private boolean trackcallgraph = true;
+	protected boolean trackcallgraph = true;
 
 	protected AbstractSQLFunctionDatabase(BSimJDBCDataSource ds, VF vectorFactory,
 			int supportedLayoutVersion) {
