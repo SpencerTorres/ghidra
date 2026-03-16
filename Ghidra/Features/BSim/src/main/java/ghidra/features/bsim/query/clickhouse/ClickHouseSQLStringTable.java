@@ -31,7 +31,7 @@ import ghidra.features.bsim.query.client.tables.SQLStringTable;
  *   <li>Table creation is a no-op (handled by ClickHouseFunctionDatabase)</li>
  *   <li>ReplacingMergeTree handles deduplication on re-insert</li>
  * </ul>
- * These tables are tiny (< 1000 entries for architectures, compilers, etc.)
+ * These tables are tiny (less than 1000 entries for architectures, compilers, etc.)
  * so 31-bit hash collisions are negligible.
  */
 public class ClickHouseSQLStringTable extends SQLStringTable {

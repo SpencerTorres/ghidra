@@ -44,8 +44,8 @@ public class ClickHouseVectorTable extends SQLComplexTable {
 
 	public static final String TABLE_NAME = "vectable";
 
-	/** Max number of bin tokens to use in hasToken() OR filter for queries */
-	private static final int MAX_BIN_TOKENS_FOR_QUERY = 30;
+	/** Max number of bin tokens to include in hasAnyToken() candidate filter */
+	private static final int MAX_BIN_TOKENS_FOR_QUERY = 64;
 
 	private final Base64VectorFactory vectorFactory;
 	private LSHBinGenerator binGenerator;
@@ -80,7 +80,7 @@ public class ClickHouseVectorTable extends SQLComplexTable {
 	public void create(Statement st) throws SQLException {
 		st.executeUpdate(
 			"CREATE TABLE IF NOT EXISTS " + TABLE_NAME + " (" +
-				"id         UInt64," +
+				"id         Int64," +
 				"count      UInt32," +
 				"hashes     Array(UInt32)," +
 				"tfs        Array(UInt16)," +
@@ -142,6 +142,7 @@ public class ClickHouseVectorTable extends SQLComplexTable {
 
 		// Build parallel arrays
 		StringBuilder hashesArr = new StringBuilder("[");
+		
 		StringBuilder tfsArr = new StringBuilder("[");
 		StringBuilder coeffsArr = new StringBuilder("[");
 		for (int i = 0; i < numEntries; i++) {
@@ -224,51 +225,57 @@ public class ClickHouseVectorTable extends SQLComplexTable {
 		String binTokens = binGenerator != null ? binGenerator.generateBinTokens(queryVec) : "";
 		String[] bins = binTokens.split(" ");
 
-		// Build hasToken OR clause for candidate filtering
-		StringBuilder whereClause = new StringBuilder();
+		// Build hasAnyToken array literal — OR semantics matches Elastic's match query behavior:
+		// a candidate vector qualifies if it shares ANY LSH bin token with the query vector.
+		// hasAnyToken(col, [tok1, tok2, ...]) uses the inverted index as a single operation.
+		StringBuilder tokenArray = new StringBuilder("[");
 		int binCount = Math.min(bins.length, MAX_BIN_TOKENS_FOR_QUERY);
+		int added = 0;
 		for (int i = 0; i < binCount; i++) {
 			if (bins[i].isEmpty()) {
 				continue;
 			}
-			if (whereClause.length() > 0) {
-				whereClause.append(" OR ");
+			if (added > 0) {
+				tokenArray.append(',');
 			}
-			whereClause.append("hasToken(v.bin_tokens, '");
-			whereClause.append(bins[i]);
-			whereClause.append("')");
+			tokenArray.append('\'').append(bins[i]).append('\'');
+			added++;
 		}
+		tokenArray.append(']');
 
-		if (whereClause.length() == 0) {
+		if (added == 0) {
 			return new ArrayList<>();
 		}
 
-		// Build the similarity query using arraySum + has() lambda
+		// Build the similarity query using arraySum + has() lambda.
+		// sim approximates cosine similarity: for matching hashes we use q_coeff^2 as a
+		// proxy for q_coeff * v_coeff (exact lookup would require O(n^2) array correlation).
+		// Callers re-score exactly from the returned vec_b64 if needed.
 		String sql =
 			"SELECT " +
-				"v.id, v.count, " +
+				"id, count, " +
 				"arraySum(" +
-				"  (h, c) -> if(has(v.hashes, h), c * c, 0), " +
+				"  (h, c) -> if(has(hashes, h), c * c, 0), " +
 				"  " + qHashesArr + "::Array(UInt32), " +
 				"  " + qCoeffsArr + "::Array(Float64)" +
-				") / (" + qLength + " * v.length) AS sim, " +
+				") / (" + qLength + " * length) AS sim, " +
 				"(" +
 				"  arraySum(" +
-				"    (h, c) -> if(has(v.hashes, h), c * c, 0), " +
+				"    (h, c) -> if(has(hashes, h), c * c, 0), " +
 				"    " + qHashesArr + "::Array(UInt32), " +
 				"    " + qCoeffsArr + "::Array(Float64)" +
 				"  )" +
-				"  - arraySum(h -> if(NOT has(v.hashes, h), 1, 0), " +
+				"  - arraySum(h -> if(NOT has(hashes, h), 1, 0), " +
 				"      " + qHashesArr + "::Array(UInt32))" +
-				"    * (0.2 + 20.0 / greatest(length(v.hashes), " +
+				"    * (0.2 + 20.0 / greatest(length(hashes), " +
 				"        toUInt32(" + numEntries + ")))" +
-				"  - abs(toInt32(length(v.hashes)) - toInt32(" + numEntries + "))" +
-				"    * (0.2 + 20.0 / greatest(length(v.hashes), " +
+				"  - abs(toInt32(length(hashes)) - toInt32(" + numEntries + "))" +
+				"    * (0.2 + 20.0 / greatest(length(hashes), " +
 				"        toUInt32(" + numEntries + ")))" +
 				") AS sig, " +
-				"v.vec_b64 " +
-				"FROM " + TABLE_NAME + " AS v " +
-				"WHERE " + whereClause + " " +
+				"vec_b64 " +
+				"FROM " + TABLE_NAME + " " +
+				"WHERE hasAnyToken(bin_tokens, " + tokenArray + ") " +
 				"HAVING sim > " + simThresh + " AND sig > " + sigThresh + " " +
 				"ORDER BY sim DESC " +
 				"LIMIT " + maxResults;

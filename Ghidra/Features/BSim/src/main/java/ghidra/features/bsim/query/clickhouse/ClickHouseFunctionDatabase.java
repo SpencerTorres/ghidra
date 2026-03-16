@@ -203,11 +203,13 @@ public class ClickHouseFunctionDatabase extends AbstractSQLFunctionDatabase<Base
 				"id_exe UInt32, id_type UInt32, id_category UInt32" +
 				") ENGINE = MergeTree() ORDER BY (id_exe, id_category)");
 
-		// desctable — one row per function description
+		// desctable — one row per function description.
+		// id_signature stores calcUniqueHash() values which are signed Java longs — must be Int64.
+		// id is a sequential counter, also Int64 to avoid JDBC UInt64 overflow on getLong().
 		st.executeUpdate(
 			"CREATE TABLE IF NOT EXISTS desctable (" +
-				"id UInt64, name_func String, id_exe UInt32, " +
-				"id_signature UInt64, flags UInt32, addr Int64" +
+				"id Int64, name_func String, id_exe UInt32, " +
+				"id_signature Int64, flags UInt32, addr Int64" +
 				") ENGINE = ReplacingMergeTree() ORDER BY (id_signature, id_exe, id)");
 		st.executeUpdate(
 			"ALTER TABLE desctable ADD INDEX IF NOT EXISTS idx_exe " +
